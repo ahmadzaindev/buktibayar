@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BuktiBayar — Invoice & Bukti Pembayaran Stellar</title>
+<meta name="description" content="Buat invoice, bayar, dan verifikasi bukti pembayaran on-chain di Stellar testnet. Untuk freelancer dan kreator Indonesia.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b3b4f'/%3E%3Cpath d='M10 22V10h7a4 4 0 0 1 0 8h-7m7 0a4 4 0 0 1 0 8h-7' stroke='%23fff' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 32 32" width="26" height="26"><path d="M10 23V9h7.5a4.2 4.2 0 0 1 0 8.4H10m7.5 0A4.2 4.2 0 0 1 17.5 23H10" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>
+    </span>
+    <span class="brand-text"><strong>BuktiBayar</strong><small>Invoice &amp; bukti bayar on-chain</small></span>
+  </div>
+  <span class="net-badge" title="Aplikasi ini berjalan di jaringan uji Stellar">TESTNET</span>
+</header>
+
+<div class="warn" role="note">
+  <strong>Jaringan uji (testnet).</strong> XLM di sini tidak bernilai uang asli.
+  Jangan pernah memasukkan secret key dompet berisi dana asli ke aplikasi ini.
+</div>
+
+<nav class="tabs" aria-label="Menu utama">
+  <button type="button" data-tab="buat" class="tab is-active">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z M15 3v4h4 M9 12h6M9 16h6"/></svg>
+    <span>Buat Invoice</span>
+  </button>
+  <button type="button" data-tab="bayar" class="tab">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg>
+    <span>Bayar</span>
+  </button>
+  <button type="button" data-tab="verifikasi" class="tab">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3.2 8.4-7 10-3.8-1.6-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>
+    <span>Verifikasi</span>
+  </button>
+  <button type="button" data-tab="saldo" class="tab">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v10M15 9.2c-.7-.8-1.7-1.2-3-1.2-1.7 0-3 .9-3 2.1 0 2.9 6 1.5 6 4 0 1.2-1.3 2.1-3 2.1-1.3 0-2.4-.5-3.1-1.4"/></svg>
+    <span>Saldo</span>
+  </button>
+</nav>
+
+<main>
+  <!-- ============ BUAT INVOICE ============ -->
+  <section id="panel-buat" class="panel is-active" aria-labelledby="h-buat">
+    <h1 id="h-buat">Buat invoice</h1>
+    <p class="lead">Isi tagihanmu, lalu kirim tautannya ke klien. Invoice tersimpan di dalam tautan itu sendiri — tanpa server, tanpa daftar akun.</p>
+    <form id="form-invoice" novalidate>
+      <label for="inv-name">Nama penerima</label>
+      <input id="inv-name" name="name" type="text" maxlength="60" placeholder="Contoh: Ahmad Zain — desain logo" autocomplete="name" required>
+
+      <label for="inv-to">Alamat Stellar penerima (G…)</label>
+      <input id="inv-to" name="to" type="text" spellcheck="false" autocapitalize="off" placeholder="GXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX" required>
+      <p class="hint" id="inv-to-hint">Alamat publik diawali huruf G, 56 karakter. Bukan secret key (S…).</p>
+
+      <label for="inv-amount">Jumlah (XLM)</label>
+      <input id="inv-amount" name="amount" type="text" inputmode="decimal" placeholder="Contoh: 25.5" required>
+
+      <label for="inv-note">Catatan <span class="optional">(opsional)</span></label>
+      <textarea id="inv-note" name="note" rows="2" maxlength="140" placeholder="Contoh: Pelunasan desain logo, revisi 2x"></textarea>
+
+      <p class="error" id="inv-error" role="alert" hidden></p>
+      <button type="submit" class="btn btn-primary btn-big">Buat Tautan Invoice</button>
+    </form>
+
+    <div id="invoice-result" class="result" hidden>
+      <h2>Invoice siap dikirim</h2>
+      <dl class="kv" id="invoice-summary"></dl>
+      <label for="invoice-link">Tautan invoice</label>
+      <div class="copy-row">
+        <input id="invoice-link" type="text" readonly>
+        <button type="button" class="btn btn-secondary" data-copy="invoice-link">Salin</button>
+      </div>
+      <div class="btn-row">
+        <a id="invoice-open" class="btn btn-primary" href="#">Buka Halaman Bayar</a>
+        <a id="invoice-wa" class="btn btn-ghost" href="#" target="_blank" rel="noopener">Kirim via WhatsApp</a>
+      </div>
+      <p class="hint">Siapa pun yang membuka tautan ini melihat detail invoice dan bisa membayarnya dari dompet testnet mereka.</p>
+    </div>
+  </section>
+
+  <!-- ============ BAYAR ============ -->
+  <section id="panel-bayar" class="panel" aria-labelledby="h-bayar">
+    <h1 id="h-bayar">Bayar invoice</h1>
+    <div id="pay-invoice-box">
+      <p class="lead">Belum ada invoice yang dibuka. Buat invoice dulu, atau tempel tautan invoice dari klien/freelancer:</p>
+      <label for="pay-paste-link">Tautan invoice</label>
+      <div class="copy-row">
+        <input id="pay-paste-link" type="text" placeholder="https://…#/invoice/…" spellcheck="false">
+        <button type="button" class="btn btn-secondary" id="pay-load-link">Muat</button>
+      </div>
+      <p class="error" id="pay-link-error" role="alert" hidden></p>
+    </div>
+
+    <div id="pay-invoice-detail" class="result" hidden>
+      <h2>Detail invoice</h2>
+      <dl class="kv" id="pay-summary"></dl>
+    </div>
+
+    <h2 class="section-title">Dompet testnet saya</h2>
+    <p class="lead">Dompet dibuat dan disimpan hanya di browser ini. Isi saldonya gratis lewat Friendbot (faucet testnet resmi Stellar).</p>
+
+    <div id="wallet-empty">
+      <button type="button" class="btn btn-primary btn-big" id="wallet-create">Buat Dompet Testnet Baru</button>
+      <details class="import-box">
+        <summary>Sudah punya secret key testnet? Impor di sini</summary>
+        <label for="wallet-import-secret">Secret key (S…) — hanya testnet</label>
+        <div class="copy-row">
+          <input id="wallet-import-secret" type="password" spellcheck="false" autocapitalize="off" placeholder="SXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX">
+          <button type="button" class="btn btn-secondary" id="wallet-import">Impor</button>
+        </div>
+        <p class="hint">Secret key tidak dikirim ke server mana pun; transaksi ditandatangani di browser ini.</p>
+      </details>
+    </div>
+
+    <div id="wallet-box" class="result" hidden>
+      <dl class="kv">
+        <div><dt>Alamat publik</dt><dd class="mono break" id="wallet-public"></dd></div>
+        <div><dt>Saldo</dt><dd id="wallet-balance">—</dd></div>
+        <div><dt>Secret key</dt><dd class="mono break" id="wallet-secret">••••••••</dd></div>
+      </dl>
+      <div class="btn-row wrap">
+        <button type="button" class="btn btn-secondary" id="wallet-friendbot">Isi Saldo via Friendbot</button>
+        <button type="button" class="btn btn-ghost" id="wallet-refresh">Muat Ulang Saldo</button>
+        <button type="button" class="btn btn-ghost" id="wallet-reveal">Lihat Secret Key</button>
+        <button type="button" class="btn btn-ghost danger" id="wallet-forget">Hapus Dompet</button>
+      </div>
+      <p class="status" id="wallet-status" role="status"></p>
+    </div>
+
+    <p class="error" id="pay-error" role="alert" hidden></p>
+    <button type="button" class="btn btn-primary btn-big" id="pay-button" disabled>Bayar Sekarang</button>
+    <p class="hint" id="pay-hint">Buka invoice dan siapkan dompet bersaldo untuk membayar. Memo transaksi otomatis diisi ID invoice sebagai bukti.</p>
+
+    <div id="pay-result" class="result success" hidden>
+      <h2>Pembayaran terkirim</h2>
+      <dl class="kv" id="pay-result-summary"></dl>
+      <label for="pay-proof-link">Tautan bukti (untuk dikirim ke penerima)</label>
+      <div class="copy-row">
+        <input id="pay-proof-link" type="text" readonly>
+        <button type="button" class="btn btn-secondary" data-copy="pay-proof-link">Salin</button>
+      </div>
+      <div class="btn-row">
+        <a id="pay-expert" class="btn btn-ghost" href="#" target="_blank" rel="noopener">Lihat di stellar.expert</a>
+        <button type="button" class="btn btn-ghost" id="pay-verify-now">Verifikasi Bukti Ini</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ VERIFIKASI ============ -->
+  <section id="panel-verifikasi" class="panel" aria-labelledby="h-verifikasi">
+    <h1 id="h-verifikasi">Verifikasi bukti pembayaran</h1>
+    <p class="lead">Tempel hash transaksi. Data diambil langsung dari Horizon testnet Stellar — bukan dari pengirim, jadi tidak bisa dipalsukan.</p>
+    <form id="form-verify" novalidate>
+      <label for="verify-hash">Hash transaksi (64 karakter heksadesimal)</label>
+      <input id="verify-hash" type="text" spellcheck="false" autocapitalize="off" placeholder="Contoh: 9f2c…a41b" required>
+      <p class="error" id="verify-error" role="alert" hidden></p>
+      <button type="submit" class="btn btn-primary btn-big" id="verify-button">Verifikasi di Horizon</button>
+    </form>
+    <div id="verify-result" class="result" hidden>
+      <h2 id="verify-title">Hasil verifikasi</h2>
+      <dl class="kv" id="verify-summary"></dl>
+      <div class="btn-row">
+        <a id="verify-expert" class="btn btn-ghost" href="#" target="_blank" rel="noopener">Lihat di stellar.expert</a>
+        <button type="button" class="btn btn-ghost" id="verify-copy-link">Salin Tautan Bukti</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SALDO ============ -->
+  <section id="panel-saldo" class="panel" aria-labelledby="h-saldo">
+    <h1 id="h-saldo">Cek saldo alamat</h1>
+    <p class="lead">Masukkan alamat publik Stellar (G…) untuk melihat saldo testnet-nya dari Horizon.</p>
+    <form id="form-balance" novalidate>
+      <label for="balance-address">Alamat Stellar (G…)</label>
+      <input id="balance-address" type="text" spellcheck="false" autocapitalize="off" placeholder="GXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX" required>
+      <p class="error" id="balance-error" role="alert" hidden></p>
+      <button type="submit" class="btn btn-primary btn-big" id="balance-button">Cek Saldo</button>
+    </form>
+    <div id="balance-result" class="result" hidden>
+      <h2>Saldo</h2>
+      <dl class="kv" id="balance-summary"></dl>
+      <a id="balance-expert" class="btn btn-ghost" href="#" target="_blank" rel="noopener">Lihat akun di stellar.expert</a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>BuktiBayar berjalan di <strong>Stellar testnet</strong> lewat Horizon
+  (<span class="mono">horizon-testnet.stellar.org</span>). Tidak ada server BuktiBayar:
+  invoice hidup di tautan, dompet hidup di browser kamu, bukti hidup di blockchain.</p>
+  <p id="sdk-status" class="hint">Memuat Stellar SDK…</p>
+</footer>
+
+<div id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="vendor/stellar-sdk.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

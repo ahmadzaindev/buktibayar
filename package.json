@@ -1,0 +1,23 @@
+{
+  "name": "buktibayar",
+  "version": "1.0.0",
+  "description": "BuktiBayar \u2014 invoice + verifiable payment proof on Stellar testnet",
+  "scripts": {
+    "test": "node test/e2e-testnet.mjs",
+    "start": "python3 -m http.server 4173"
+  },
+  "keywords": [
+    "stellar",
+    "testnet",
+    "invoice",
+    "payments",
+    "horizon",
+    "indonesia"
+  ],
+  "author": "Ahmad Zain",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0"
+  }
+}
